@@ -1,8 +1,8 @@
 # story-lint
 
-Un outil en ligne de commande qui vérifie la qualité des **User Stories** écrites en Markdown.
+Un outil en ligne de commande qui vérifie les User Stories écrites en Markdown.
 
-Je suis Product Owner. Des User Stories mal rédigées coûtent cher : critères d'acceptation absents, besoin flou, stories trop grosses pour un sprint. `story-lint` repère ces problèmes avant qu'ils n'arrivent en affinage, comme un linter le fait pour du code.
+Je suis Product Owner, et je vois souvent les mêmes défauts arriver en affinage : pas de critères d'acceptation, un besoin flou, une story trop grosse pour tenir dans un sprint. `story-lint` les signale avant, un peu comme un linter sur du code.
 
 ## Installation
 
@@ -20,7 +20,7 @@ Format attendu : chaque User Story commence par un titre de niveau 2 (`## US-001
 
 ## Avancement
 
-Le projet avance par petits incréments, voir [ROADMAP.md](ROADMAP.md).
+Le projet avance par petites étapes, listées dans [ROADMAP.md](ROADMAP.md).
 
 ## Tests
 
