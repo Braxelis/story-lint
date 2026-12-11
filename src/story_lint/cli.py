@@ -6,7 +6,9 @@ import argparse
 import sys
 
 from . import __version__
+from .diagnostics import check, summary
 from .parser import parse_file
+from .rules import RULES
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -15,18 +17,26 @@ def main(argv: list[str] | None = None) -> int:
         description="Vérifie la qualité des User Stories d'un fichier Markdown.",
     )
     parser.add_argument("files", nargs="+", help="fichiers Markdown à analyser")
-    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    parser.add_argument(
+        "--version", action="version", version=f"%(prog)s {__version__}"
+    )
     args = parser.parse_args(argv)
 
     for path in args.files:
         try:
             stories = parse_file(path)
         except OSError as error:
-            print(f"{path}: impossible de lire le fichier ({error.strerror})", file=sys.stderr)
+            print(
+                f"{path}: impossible de lire le fichier ({error.strerror})",
+                file=sys.stderr,
+            )
             return 2
-        print(f"{path}: {len(stories)} User Story(s) trouvée(s)")
-        for story in stories:
-            print(f"  ligne {story.line}: {story.title}")
+        diagnostics = check(stories, RULES)
+        for diagnostic in diagnostics:
+            print(diagnostic.format(path))
+        print(
+            f"{path}: {len(stories)} User Story(s) analysée(s), {summary(diagnostics)}"
+        )
     return 0
 
 

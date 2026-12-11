@@ -3,7 +3,7 @@
 Chaque étape doit pouvoir être livrée seule, avec son code, ses tests et la doc si besoin.
 
 - [x] Squelette du projet et lecture des User Stories depuis un fichier Markdown
-- [ ] Modèle de diagnostic (règle, niveau, message, ligne) et affichage des problèmes
+- [x] Modèle de diagnostic (règle, niveau, message, ligne) et affichage des problèmes
 - [ ] Règle `format` : la story suit « En tant que…, je veux…, afin de… »
 - [ ] Règle `acceptance-criteria` : présence d'une section de critères d'acceptation
 - [ ] Règle `gherkin` : critères au format Étant donné / Quand / Alors
