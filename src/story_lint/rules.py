@@ -70,4 +70,37 @@ def format_rule(story: Story) -> Iterator[Diagnostic]:
         )
 
 
-RULES: list[Rule] = [format_rule]
+_CRITERIA_HEADING = re.compile(
+    rf"^#{{3,6}}\s+crit[eè]res?\s+d(?:e\s+|{_APOSTROPHE})acceptation\b",
+    re.IGNORECASE,
+)
+
+
+def acceptance_criteria_rule(story: Story) -> Iterator[Diagnostic]:
+    """La story a une section « Critères d'acceptation » non vide."""
+    for offset, raw in enumerate(story.body, start=1):
+        if not _CRITERIA_HEADING.match(raw.strip()):
+            continue
+        heading_line = story.line + offset
+        for following in story.body[offset:]:
+            text = following.strip()
+            if text.startswith("#"):
+                break
+            if text:
+                return
+        yield Diagnostic(
+            "acceptance-criteria",
+            Severity.WARNING,
+            "la section « Critères d'acceptation » est vide",
+            heading_line,
+        )
+        return
+    yield Diagnostic(
+        "acceptance-criteria",
+        Severity.ERROR,
+        "aucune section « Critères d'acceptation »",
+        story.line,
+    )
+
+
+RULES: list[Rule] = [format_rule, acceptance_criteria_rule]

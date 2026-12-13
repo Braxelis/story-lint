@@ -21,8 +21,9 @@ Format attendu : chaque User Story commence par un titre de niveau 2 (`## US-001
 Chaque problème est affiché sur une ligne, avec le fichier, la ligne, la gravité et la règle concernée :
 
 ```text
+examples/backlog.md:10: erreur [acceptance-criteria] aucune section « Critères d'acceptation »
 examples/backlog.md:11: erreur [format] la story ne suit pas « En tant que…, je veux…, afin de… »
-examples/backlog.md: 2 User Story(s) analysée(s), 1 erreur(s)
+examples/backlog.md: 2 User Story(s) analysée(s), 2 erreur(s)
 ```
 
 ## Règles
@@ -30,6 +31,7 @@ examples/backlog.md: 2 User Story(s) analysée(s), 1 erreur(s)
 | Règle | Gravité | Ce qui est vérifié |
 | --- | --- | --- |
 | `format` | erreur / avertissement | La description suit « En tant que…, je veux…, afin de… ». Le bénéfice manquant est un avertissement. |
+| `acceptance-criteria` | erreur / avertissement | La story a une section `### Critères d'acceptation`. Une section vide est un avertissement. |
 
 D'autres règles arrivent au fil de la feuille de route.
 
