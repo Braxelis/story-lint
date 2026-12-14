@@ -103,4 +103,60 @@ def acceptance_criteria_rule(story: Story) -> Iterator[Diagnostic]:
     )
 
 
-RULES: list[Rule] = [format_rule, acceptance_criteria_rule]
+_LIST_ITEM = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
+_GIVEN = re.compile(r"\b[ée]tant donn[ée]e?s?\b", re.IGNORECASE)
+_WHEN = re.compile(rf"\b(?:quand\b|lorsqu(?:e\b|{_APOSTROPHE}))", re.IGNORECASE)
+_THEN = re.compile(r"\balors\b", re.IGNORECASE)
+
+
+def _criteria(story: Story) -> list[tuple[str, int]]:
+    """Critères de la section « Critères d'acceptation », avec leur ligne.
+
+    Chaque élément de liste est un critère ; les lignes qui suivent sans puce
+    le complètent. Sans liste, chaque paragraphe compte pour un critère.
+    """
+    criteria: list[tuple[list[str], int]] = []
+    in_section = False
+    new_paragraph = True
+    for offset, raw in enumerate(story.body, start=1):
+        text = raw.strip()
+        if text.startswith("#"):
+            if in_section:
+                break
+            in_section = bool(_CRITERIA_HEADING.match(text))
+            continue
+        if not in_section:
+            continue
+        if not text:
+            new_paragraph = True
+            continue
+        item = _LIST_ITEM.match(text)
+        if item or new_paragraph:
+            criteria.append(([], story.line + offset))
+            text = text[item.end() :] if item else text
+        criteria[-1][0].append(text)
+        new_paragraph = False
+    return [(" ".join(parts), line) for parts, line in criteria]
+
+
+def gherkin_rule(story: Story) -> Iterator[Diagnostic]:
+    """Chaque critère suit « Étant donné…, quand…, alors… », dans cet ordre."""
+    for criterion, line in _criteria(story):
+        given = _GIVEN.search(criterion)
+        when = _WHEN.search(criterion, given.end()) if given else None
+        then = _THEN.search(criterion, when.end()) if when else None
+        if then:
+            continue
+        missing = (
+            "« Étant donné »" if not given else "« Quand »" if not when else "« Alors »"
+        )
+        yield Diagnostic(
+            "gherkin",
+            Severity.WARNING,
+            "le critère ne suit pas « Étant donné…, quand…, alors… » "
+            f"({missing} absent ou mal placé)",
+            line,
+        )
+
+
+RULES: list[Rule] = [format_rule, acceptance_criteria_rule, gherkin_rule]

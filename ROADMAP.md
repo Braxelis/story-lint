@@ -6,7 +6,7 @@ Chaque étape doit pouvoir être livrée seule, avec son code, ses tests et la d
 - [x] Modèle de diagnostic (règle, niveau, message, ligne) et affichage des problèmes
 - [x] Règle `format` : la story suit « En tant que…, je veux…, afin de… »
 - [x] Règle `acceptance-criteria` : présence d'une section de critères d'acceptation
-- [ ] Règle `gherkin` : critères au format Étant donné / Quand / Alors
+- [x] Règle `gherkin` : critères au format Étant donné / Quand / Alors
 - [ ] Règle `title` : titre avec identifiant (US-123) et libellé
 - [ ] Règle `size` : alerte si la story est trop longue, ce qui veut souvent dire qu'il faut la découper
 - [ ] Règle `vague-words` : détecte les termes flous (rapide, facile, etc.)
