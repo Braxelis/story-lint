@@ -31,6 +31,7 @@ examples/backlog.md: 2 User Story(s) analysée(s), 2 erreur(s), 1 avertissement(
 
 | Règle | Gravité | Ce qui est vérifié |
 | --- | --- | --- |
+| `title` | erreur / avertissement / info | Le titre commence par un identifiant (`US-123`, `[US-123]`, `PROJ-42 :`…) suivi d'un libellé. Un libellé absent ou trop court est un avertissement, un identifiant en minuscules une simple info. |
 | `format` | erreur / avertissement | La description suit « En tant que…, je veux…, afin de… ». Le bénéfice manquant est un avertissement. |
 | `acceptance-criteria` | erreur / avertissement | La story a une section `### Critères d'acceptation`. Une section vide est un avertissement. |
 | `gherkin` | avertissement | Chaque critère d'acceptation suit « Étant donné…, quand…, alors… », dans cet ordre. Un élément de liste, ou un paragraphe sans puce, compte pour un critère. |

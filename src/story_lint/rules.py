@@ -159,4 +159,51 @@ def gherkin_rule(story: Story) -> Iterator[Diagnostic]:
         )
 
 
-RULES: list[Rule] = [format_rule, acceptance_criteria_rule, gherkin_rule]
+_TITLE = re.compile(
+    r"^\[?(?P<id>[A-Za-z]{1,10}-\d+)\]?(?![\w-])\s*[:\-–—.]?\s*(?P<label>.*)$"
+)
+_MIN_LABEL_WORDS = 2
+
+
+def title_rule(story: Story) -> Iterator[Diagnostic]:
+    """Le titre commence par un identifiant (US-123) suivi d'un libellé."""
+    title = story.title.strip()
+    if not title:
+        yield Diagnostic(
+            "title", Severity.ERROR, "la story n'a pas de titre", story.line
+        )
+        return
+    match = _TITLE.match(title)
+    if not match:
+        yield Diagnostic(
+            "title",
+            Severity.ERROR,
+            "le titre ne commence pas par un identifiant (ex. « US-123 »)",
+            story.line,
+        )
+        return
+    identifier, label = match["id"], match["label"].strip()
+    if identifier != identifier.upper():
+        yield Diagnostic(
+            "title",
+            Severity.INFO,
+            f"l'identifiant « {identifier} » devrait être en majuscules",
+            story.line,
+        )
+    if not label:
+        yield Diagnostic(
+            "title",
+            Severity.WARNING,
+            "le titre n'a pas de libellé après l'identifiant",
+            story.line,
+        )
+    elif len(label.split()) < _MIN_LABEL_WORDS and len(label) < 4:
+        yield Diagnostic(
+            "title",
+            Severity.WARNING,
+            f"le libellé « {label} » est trop court pour être compris",
+            story.line,
+        )
+
+
+RULES: list[Rule] = [title_rule, format_rule, acceptance_criteria_rule, gherkin_rule]
