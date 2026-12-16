@@ -206,4 +206,47 @@ def title_rule(story: Story) -> Iterator[Diagnostic]:
         )
 
 
-RULES: list[Rule] = [title_rule, format_rule, acceptance_criteria_rule, gherkin_rule]
+MAX_STATEMENT_WORDS = 50
+MAX_CRITERIA = 7
+MAX_BODY_LINES = 40
+
+
+def size_rule(story: Story) -> Iterator[Diagnostic]:
+    """Alerte quand la story est trop grosse : c'est souvent qu'il faut la découper."""
+    statement, line = _statement(story)
+    words = len(statement.split())
+    if words > MAX_STATEMENT_WORDS:
+        yield Diagnostic(
+            "size",
+            Severity.WARNING,
+            f"la description fait {words} mots (max. {MAX_STATEMENT_WORDS}) : "
+            "la story porte peut-être plusieurs besoins",
+            line,
+        )
+    criteria = _criteria(story)
+    if len(criteria) > MAX_CRITERIA:
+        yield Diagnostic(
+            "size",
+            Severity.WARNING,
+            f"{len(criteria)} critères d'acceptation (max. {MAX_CRITERIA}) : "
+            "pensez à découper la story",
+            criteria[0][1],
+        )
+    body_lines = sum(1 for raw in story.body if raw.strip())
+    if body_lines > MAX_BODY_LINES:
+        yield Diagnostic(
+            "size",
+            Severity.INFO,
+            f"la story fait {body_lines} lignes (max. {MAX_BODY_LINES}) : "
+            "elle tiendra difficilement dans un sprint",
+            story.line,
+        )
+
+
+RULES: list[Rule] = [
+    title_rule,
+    format_rule,
+    acceptance_criteria_rule,
+    gherkin_rule,
+    size_rule,
+]

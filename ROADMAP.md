@@ -8,7 +8,7 @@ Chaque étape doit pouvoir être livrée seule, avec son code, ses tests et la d
 - [x] Règle `acceptance-criteria` : présence d'une section de critères d'acceptation
 - [x] Règle `gherkin` : critères au format Étant donné / Quand / Alors
 - [x] Règle `title` : titre avec identifiant (US-123) et libellé
-- [ ] Règle `size` : alerte si la story est trop longue, ce qui veut souvent dire qu'il faut la découper
+- [x] Règle `size` : alerte si la story est trop longue, ce qui veut souvent dire qu'il faut la découper
 - [ ] Règle `vague-words` : détecte les termes flous (rapide, facile, etc.)
 - [ ] Règle `duplicate-id` : identifiants de stories uniques
 - [ ] Code de sortie non nul en cas d'erreur, pour l'utiliser en CI

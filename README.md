@@ -35,6 +35,7 @@ examples/backlog.md: 2 User Story(s) analysée(s), 2 erreur(s), 1 avertissement(
 | `format` | erreur / avertissement | La description suit « En tant que…, je veux…, afin de… ». Le bénéfice manquant est un avertissement. |
 | `acceptance-criteria` | erreur / avertissement | La story a une section `### Critères d'acceptation`. Une section vide est un avertissement. |
 | `gherkin` | avertissement | Chaque critère d'acceptation suit « Étant donné…, quand…, alors… », dans cet ordre. Un élément de liste, ou un paragraphe sans puce, compte pour un critère. |
+| `size` | avertissement / info | La story n'est pas trop grosse : description de 50 mots au plus, 7 critères d'acceptation au plus (avertissements), 40 lignes non vides au plus (info). Au-delà, elle porte souvent plusieurs besoins et gagne à être découpée. |
 
 D'autres règles arrivent au fil de la feuille de route.
 
