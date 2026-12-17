@@ -22,9 +22,10 @@ Chaque problème est affiché sur une ligne, avec le fichier, la ligne, la gravi
 
 ```text
 examples/backlog.md:9: avertissement [gherkin] le critère ne suit pas « Étant donné…, quand…, alors… » (« Étant donné » absent ou mal placé)
+examples/backlog.md:9: avertissement [vague-words] terme(s) flou(s) « rapide » : précisez une valeur mesurable
 examples/backlog.md:11: erreur [acceptance-criteria] aucune section « Critères d'acceptation »
 examples/backlog.md:12: erreur [format] la story ne suit pas « En tant que…, je veux…, afin de… »
-examples/backlog.md: 2 User Story(s) analysée(s), 2 erreur(s), 1 avertissement(s)
+examples/backlog.md: 2 User Story(s) analysée(s), 2 erreur(s), 2 avertissement(s)
 ```
 
 ## Règles
@@ -36,6 +37,7 @@ examples/backlog.md: 2 User Story(s) analysée(s), 2 erreur(s), 1 avertissement(
 | `acceptance-criteria` | erreur / avertissement | La story a une section `### Critères d'acceptation`. Une section vide est un avertissement. |
 | `gherkin` | avertissement | Chaque critère d'acceptation suit « Étant donné…, quand…, alors… », dans cet ordre. Un élément de liste, ou un paragraphe sans puce, compte pour un critère. |
 | `size` | avertissement / info | La story n'est pas trop grosse : description de 50 mots au plus, 7 critères d'acceptation au plus (avertissements), 40 lignes non vides au plus (info). Au-delà, elle porte souvent plusieurs besoins et gagne à être découpée. |
+| `vague-words` | avertissement | Aucun terme flou qu'on ne peut pas tester : rapide, facile, simple, intuitif, convivial, ergonomique, efficace, performant, optimal, fluide, moderne, flexible, robuste, user-friendly, « si possible », « etc. ». Les titres et les blocs de code sont ignorés. |
 
 D'autres règles arrivent au fil de la feuille de route.
 

@@ -9,7 +9,7 @@ Chaque étape doit pouvoir être livrée seule, avec son code, ses tests et la d
 - [x] Règle `gherkin` : critères au format Étant donné / Quand / Alors
 - [x] Règle `title` : titre avec identifiant (US-123) et libellé
 - [x] Règle `size` : alerte si la story est trop longue, ce qui veut souvent dire qu'il faut la découper
-- [ ] Règle `vague-words` : détecte les termes flous (rapide, facile, etc.)
+- [x] Règle `vague-words` : détecte les termes flous (rapide, facile, etc.)
 - [ ] Règle `duplicate-id` : identifiants de stories uniques
 - [ ] Code de sortie non nul en cas d'erreur, pour l'utiliser en CI
 - [ ] CI GitHub Actions (tests sur Python 3.10 à 3.13)

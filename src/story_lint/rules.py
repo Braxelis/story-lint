@@ -243,10 +243,66 @@ def size_rule(story: Story) -> Iterator[Diagnostic]:
         )
 
 
+_VAGUE_WORDS = {
+    "rapide": r"rapides?|rapidement",
+    "facile": r"faciles?|facilement",
+    "simple": r"simples?|simplement",
+    "intuitif": r"intuitif|intuitive|intuitifs|intuitives|intuitivement",
+    "convivial": r"convivial|conviviale|conviviaux|conviviales",
+    "ergonomique": r"ergonomiques?",
+    "efficace": r"efficaces?|efficacement",
+    "performant": r"performante?s?",
+    "optimal": r"optimal|optimale|optimaux|optimales",
+    "fluide": r"fluides?",
+    "moderne": r"modernes?",
+    "flexible": r"flexibles?",
+    "robuste": r"robustes?",
+    "user-friendly": r"user-friendly",
+    "si possible": r"si possible",
+    "etc.": r"etc\.?",
+}
+_VAGUE = re.compile(
+    r"(?<![\w-])(?:"
+    + "|".join(
+        f"(?P<w{i}>{pattern})" for i, pattern in enumerate(_VAGUE_WORDS.values())
+    )
+    + r")(?![\w-])",
+    re.IGNORECASE,
+)
+_VAGUE_NAMES = list(_VAGUE_WORDS)
+
+
+def vague_words_rule(story: Story) -> Iterator[Diagnostic]:
+    """Signale les termes flous (rapide, facile…) qu'on ne peut pas tester."""
+    in_code = False
+    for offset, raw in enumerate(story.body, start=1):
+        text = raw.strip()
+        if text.startswith("```"):
+            in_code = not in_code
+            continue
+        if in_code or text.startswith("#"):
+            continue
+        found: list[str] = []
+        for match in _VAGUE.finditer(text):
+            name = _VAGUE_NAMES[int(match.lastgroup[1:])]
+            if name not in found:
+                found.append(name)
+        if not found:
+            continue
+        terms = ", ".join(f"« {name} »" for name in found)
+        yield Diagnostic(
+            "vague-words",
+            Severity.WARNING,
+            f"terme(s) flou(s) {terms} : précisez une valeur mesurable",
+            story.line + offset,
+        )
+
+
 RULES: list[Rule] = [
     title_rule,
     format_rule,
     acceptance_criteria_rule,
     gherkin_rule,
     size_rule,
+    vague_words_rule,
 ]
