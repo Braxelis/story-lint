@@ -8,7 +8,7 @@ import sys
 from . import __version__
 from .diagnostics import check, summary
 from .parser import parse_file
-from .rules import RULES
+from .rules import BACKLOG_RULES, RULES
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -31,7 +31,7 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 2
-        diagnostics = check(stories, RULES)
+        diagnostics = check(stories, RULES, BACKLOG_RULES)
         for diagnostic in diagnostics:
             print(diagnostic.format(path))
         print(

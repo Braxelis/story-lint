@@ -38,6 +38,7 @@ examples/backlog.md: 2 User Story(s) analysée(s), 2 erreur(s), 2 avertissement(
 | `gherkin` | avertissement | Chaque critère d'acceptation suit « Étant donné…, quand…, alors… », dans cet ordre. Un élément de liste, ou un paragraphe sans puce, compte pour un critère. |
 | `size` | avertissement / info | La story n'est pas trop grosse : description de 50 mots au plus, 7 critères d'acceptation au plus (avertissements), 40 lignes non vides au plus (info). Au-delà, elle porte souvent plusieurs besoins et gagne à être découpée. |
 | `vague-words` | avertissement | Aucun terme flou qu'on ne peut pas tester : rapide, facile, simple, intuitif, convivial, ergonomique, efficace, performant, optimal, fluide, moderne, flexible, robuste, user-friendly, « si possible », « etc. ». Les titres et les blocs de code sont ignorés. |
+| `duplicate-id` | erreur | Chaque identifiant (`US-123`) n'apparaît qu'une fois dans le fichier, sans tenir compte de la casse ni des crochets. Chaque reprise est signalée avec la ligne de la première occurrence. |
 
 D'autres règles arrivent au fil de la feuille de route.
 

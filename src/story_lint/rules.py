@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 
-from .diagnostics import Diagnostic, Rule, Severity
+from .diagnostics import BacklogRule, Diagnostic, Rule, Severity
 from .parser import Story
 
 _APOSTROPHE = "['’]"
@@ -306,3 +306,35 @@ RULES: list[Rule] = [
     size_rule,
     vague_words_rule,
 ]
+
+
+def _identifier(story: Story) -> str | None:
+    """Identifiant du titre (« US-123 »), en majuscules, ou ``None``."""
+    match = _TITLE.match(story.title.strip())
+    return match["id"].upper() if match else None
+
+
+def duplicate_id_rule(stories: list[Story]) -> Iterator[Diagnostic]:
+    """Chaque identifiant de story n'est utilisé qu'une fois dans le fichier.
+
+    La première occurrence est considérée comme la bonne ; chaque reprise
+    suivante est signalée, avec la ligne de la première.
+    """
+    first_seen: dict[str, int] = {}
+    for story in stories:
+        identifier = _identifier(story)
+        if identifier is None:
+            continue
+        if identifier not in first_seen:
+            first_seen[identifier] = story.line
+            continue
+        yield Diagnostic(
+            "duplicate-id",
+            Severity.ERROR,
+            f"l'identifiant « {identifier} » est déjà utilisé "
+            f"ligne {first_seen[identifier]}",
+            story.line,
+        )
+
+
+BACKLOG_RULES: list[BacklogRule] = [duplicate_id_rule]

@@ -34,11 +34,23 @@ class Diagnostic:
 Rule = Callable[[Story], Iterable[Diagnostic]]
 """Une règle reçoit une story et renvoie les problèmes qu'elle y trouve."""
 
+BacklogRule = Callable[[list[Story]], Iterable[Diagnostic]]
+"""Une règle de backlog voit toutes les stories à la fois (ex. doublons)."""
 
-def check(stories: Iterable[Story], rules: Iterable[Rule]) -> list[Diagnostic]:
-    """Applique chaque règle à chaque story, résultats triés par ligne."""
+
+def check(
+    stories: Iterable[Story],
+    rules: Iterable[Rule],
+    backlog_rules: Iterable[BacklogRule] = (),
+) -> list[Diagnostic]:
+    """Applique chaque règle à chaque story, puis les règles de backlog.
+
+    Les résultats sont triés par ligne.
+    """
+    stories = list(stories)
     rules = list(rules)
     found = [d for story in stories for rule in rules for d in rule(story)]
+    found += [d for rule in backlog_rules for d in rule(stories)]
     return sorted(found, key=lambda d: (d.line, d.rule))
 
 
