@@ -41,7 +41,7 @@ def test_cli_prints_diagnostics(tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(cli, "RULES", [no_body])
     path = tmp_path / "backlog.md"
     path.write_text(BACKLOG, encoding="utf-8")
-    assert cli.main([str(path)]) == 0
+    assert cli.main([str(path)]) == 1
     out = capsys.readouterr().out
     assert f"{path}:4: erreur [demo] pas de « En tant que »" in out
     assert "2 User Story(s) analysée(s), 1 erreur(s)" in out

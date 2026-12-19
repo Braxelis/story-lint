@@ -28,6 +28,22 @@ examples/backlog.md:12: erreur [format] la story ne suit pas « En tant que…, 
 examples/backlog.md: 2 User Story(s) analysée(s), 2 erreur(s), 2 avertissement(s)
 ```
 
+### Code de sortie
+
+`story-lint` peut bloquer une CI ou un hook quand le backlog contient des erreurs :
+
+| Code | Signification |
+| --- | --- |
+| `0` | aucune erreur (les avertissements et les infos ne bloquent pas) |
+| `1` | au moins une erreur, ou au moins un avertissement avec `--strict` |
+| `2` | un fichier n'a pas pu être lu |
+
+```bash
+story-lint --strict docs/backlog.md
+```
+
+Tous les fichiers sont analysés avant de rendre le code de sortie.
+
 ## Règles
 
 | Règle | Gravité | Ce qui est vérifié |

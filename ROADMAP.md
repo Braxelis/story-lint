@@ -11,7 +11,7 @@ Chaque étape doit pouvoir être livrée seule, avec son code, ses tests et la d
 - [x] Règle `size` : alerte si la story est trop longue, ce qui veut souvent dire qu'il faut la découper
 - [x] Règle `vague-words` : détecte les termes flous (rapide, facile, etc.)
 - [x] Règle `duplicate-id` : identifiants de stories uniques
-- [ ] Code de sortie non nul en cas d'erreur, pour l'utiliser en CI
+- [x] Code de sortie non nul en cas d'erreur, pour l'utiliser en CI
 - [ ] CI GitHub Actions (tests sur Python 3.10 à 3.13)
 - [ ] Option `--format json`
 - [ ] Rapport HTML
