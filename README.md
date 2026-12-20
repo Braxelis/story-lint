@@ -1,5 +1,7 @@
 # story-lint
 
+[![CI](https://github.com/Braxelis/story-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/Braxelis/story-lint/actions/workflows/ci.yml)
+
 Un outil en ligne de commande qui vérifie les User Stories écrites en Markdown.
 
 Je suis Product Owner, et je vois souvent les mêmes défauts arriver en affinage : pas de critères d'acceptation, un besoin flou, une story trop grosse pour tenir dans un sprint. `story-lint` les signale avant, un peu comme un linter sur du code.
@@ -66,7 +68,10 @@ Le projet avance par petites étapes, listées dans [ROADMAP.md](ROADMAP.md).
 
 ```bash
 pytest
+ruff check . && ruff format --check .
 ```
+
+À chaque push et pull request, GitHub Actions lance le lint, puis les tests sur Python 3.10, 3.11, 3.12 et 3.13, et vérifie que l'exemple renvoie bien le code de sortie 1.
 
 ## Licence
 
