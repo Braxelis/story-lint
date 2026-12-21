@@ -30,6 +30,15 @@ class Diagnostic:
         """Ligne lisible, au format ``fichier:ligne: niveau [règle] message``."""
         return f"{path}:{self.line}: {self.severity.value} [{self.rule}] {self.message}"
 
+    def to_dict(self) -> dict[str, object]:
+        """Représentation pour la sortie JSON (gravité en code stable anglais)."""
+        return {
+            "line": self.line,
+            "severity": self.severity.name.lower(),
+            "rule": self.rule,
+            "message": self.message,
+        }
+
 
 Rule = Callable[[Story], Iterable[Diagnostic]]
 """Une règle reçoit une story et renvoie les problèmes qu'elle y trouve."""

@@ -46,6 +46,36 @@ story-lint --strict docs/backlog.md
 
 Tous les fichiers sont analysés avant de rendre le code de sortie.
 
+### Sortie JSON
+
+Pour brancher `story-lint` sur un autre outil (tableau de bord, bot de revue…), `--format json` produit un seul document JSON sur la sortie standard. Le code de sortie reste le même qu'en mode texte.
+
+```bash
+story-lint --format json examples/backlog.md
+```
+
+```json
+{
+  "files": [
+    {
+      "path": "examples/backlog.md",
+      "stories": 2,
+      "summary": { "error": 2, "warning": 2, "info": 0 },
+      "diagnostics": [
+        {
+          "line": 11,
+          "severity": "error",
+          "rule": "acceptance-criteria",
+          "message": "aucune section « Critères d'acceptation »"
+        }
+      ]
+    }
+  ]
+}
+```
+
+`severity` vaut `error`, `warning` ou `info`, des codes stables à utiliser dans les scripts.
+
 ## Règles
 
 | Règle | Gravité | Ce qui est vérifié |
