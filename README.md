@@ -76,6 +76,14 @@ story-lint --format json examples/backlog.md
 
 `severity` vaut `error`, `warning` ou `info`, des codes stables à utiliser dans les scripts.
 
+### Rapport HTML
+
+Pour partager l'état du backlog avec l'équipe, `--format html` produit une page autonome (aucun script, aucune ressource externe), lisible en thème clair ou sombre. Les problèmes y sont regroupés par User Story. Le code de sortie ne change pas.
+
+```bash
+story-lint --format html examples/backlog.md > rapport.html
+```
+
 ## Règles
 
 | Règle | Gravité | Ce qui est vérifié |

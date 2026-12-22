@@ -7,7 +7,8 @@ import json
 import sys
 
 from . import __version__
-from .diagnostics import Diagnostic, Severity, check, summary
+from .diagnostics import Severity, check, summary
+from .html_report import FileResult, render_html
 from .parser import parse_file
 from .rules import BACKLOG_RULES, RULES
 
@@ -33,9 +34,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--format",
-        choices=("text", "json"),
+        choices=("text", "json", "html"),
         default="text",
-        help="format de sortie : texte lisible (défaut) ou JSON pour les outils",
+        help="format de sortie : texte lisible (défaut), JSON pour les outils ou page HTML",
     )
     args = parser.parse_args(argv)
 
@@ -43,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.strict:
         failing.add(Severity.WARNING)
     status = 0
-    report = []
+    results: list[FileResult] = []
     for path in args.files:
         try:
             stories = parse_file(path)
@@ -56,8 +57,8 @@ def main(argv: list[str] | None = None) -> int:
         diagnostics = check(stories, RULES, BACKLOG_RULES)
         if any(d.severity in failing for d in diagnostics):
             status = 1
-        if args.format == "json":
-            report.append(_file_report(path, len(stories), diagnostics))
+        if args.format != "text":
+            results.append(FileResult(path, stories, diagnostics))
             continue
         for diagnostic in diagnostics:
             print(diagnostic.format(path))
@@ -65,20 +66,23 @@ def main(argv: list[str] | None = None) -> int:
             f"{path}: {len(stories)} User Story(s) analysée(s), {summary(diagnostics)}"
         )
     if args.format == "json":
-        print(json.dumps({"files": report}, ensure_ascii=False, indent=2))
+        report = {"files": [_file_report(result) for result in results]}
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    elif args.format == "html":
+        print(render_html(results))
     return status
 
 
-def _file_report(path: str, stories: int, diagnostics: list[Diagnostic]) -> dict:
+def _file_report(result: FileResult) -> dict:
     """Résultat d'un fichier pour la sortie JSON."""
     counts = {severity.name.lower(): 0 for severity in Severity}
-    for diagnostic in diagnostics:
+    for diagnostic in result.diagnostics:
         counts[diagnostic.severity.name.lower()] += 1
     return {
-        "path": path,
-        "stories": stories,
+        "path": result.path,
+        "stories": len(result.stories),
         "summary": counts,
-        "diagnostics": [d.to_dict() for d in diagnostics],
+        "diagnostics": [d.to_dict() for d in result.diagnostics],
     }
 
 
