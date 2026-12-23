@@ -298,14 +298,14 @@ def vague_words_rule(story: Story) -> Iterator[Diagnostic]:
         )
 
 
-RULES: list[Rule] = [
-    title_rule,
-    format_rule,
-    acceptance_criteria_rule,
-    gherkin_rule,
-    size_rule,
-    vague_words_rule,
-]
+RULES: dict[str, Rule] = {
+    "title": title_rule,
+    "format": format_rule,
+    "acceptance-criteria": acceptance_criteria_rule,
+    "gherkin": gherkin_rule,
+    "size": size_rule,
+    "vague-words": vague_words_rule,
+}
 
 
 def _identifier(story: Story) -> str | None:
@@ -337,4 +337,4 @@ def duplicate_id_rule(stories: list[Story]) -> Iterator[Diagnostic]:
         )
 
 
-BACKLOG_RULES: list[BacklogRule] = [duplicate_id_rule]
+BACKLOG_RULES: dict[str, BacklogRule] = {"duplicate-id": duplicate_id_rule}

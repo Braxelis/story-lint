@@ -38,7 +38,7 @@ def test_summary():
 
 
 def test_cli_prints_diagnostics(tmp_path, capsys, monkeypatch):
-    monkeypatch.setattr(cli, "RULES", [no_body])
+    monkeypatch.setattr(cli, "RULES", {"no-body": no_body})
     path = tmp_path / "backlog.md"
     path.write_text(BACKLOG, encoding="utf-8")
     assert cli.main([str(path)]) == 1

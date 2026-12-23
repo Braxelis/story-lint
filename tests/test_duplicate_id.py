@@ -49,5 +49,5 @@ def test_prefix_is_part_of_identifier():
 
 def test_check_runs_backlog_rules():
     stories = parse_text(backlog("US-001 Connexion", "US-001 Export"))
-    found = check(stories, [], BACKLOG_RULES)
+    found = check(stories, [], BACKLOG_RULES.values())
     assert [(d.line, d.rule) for d in found] == [(4, "duplicate-id")]

@@ -38,7 +38,7 @@ examples/backlog.md: 2 User Story(s) analysée(s), 2 erreur(s), 2 avertissement(
 | --- | --- |
 | `0` | aucune erreur (les avertissements et les infos ne bloquent pas) |
 | `1` | au moins une erreur, ou au moins un avertissement avec `--strict` |
-| `2` | un fichier n'a pas pu être lu |
+| `2` | un fichier n'a pas pu être lu, ou la configuration est invalide |
 
 ```bash
 story-lint --strict docs/backlog.md
@@ -97,6 +97,24 @@ story-lint --format html examples/backlog.md > rapport.html
 | `duplicate-id` | erreur | Chaque identifiant (`US-123`) n'apparaît qu'une fois dans le fichier, sans tenir compte de la casse ni des crochets. Chaque reprise est signalée avec la ligne de la première occurrence. |
 
 D'autres règles arrivent au fil de la feuille de route.
+
+### Activer ou désactiver des règles
+
+Toutes les règles sont actives par défaut. Pour en couper certaines, ajoutez un fichier `.story-lint.toml` dans le dossier d'où vous lancez la commande :
+
+```toml
+[rules]
+gherkin = false      # l'équipe n'écrit pas ses critères en Gherkin
+vague-words = false
+```
+
+`--config` permet d'utiliser un autre fichier :
+
+```bash
+story-lint --config config/story-lint.toml docs/backlog.md
+```
+
+Un nom de règle inconnu est refusé avec le code de sortie `2`, pour qu'une faute de frappe ne passe pas inaperçue.
 
 ## Avancement
 

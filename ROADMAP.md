@@ -15,7 +15,7 @@ Chaque étape doit pouvoir être livrée seule, avec son code, ses tests et la d
 - [x] CI GitHub Actions (tests sur Python 3.10 à 3.13)
 - [x] Option `--format json`
 - [x] Rapport HTML
-- [ ] Fichier de configuration `.story-lint.toml` (activer ou désactiver des règles)
+- [x] Fichier de configuration `.story-lint.toml` (activer ou désactiver des règles)
 - [ ] Niveaux de sévérité configurables
 - [ ] Support des stories en anglais (« As a…, I want…, so that… »)
 - [ ] Analyse d'un dossier entier

@@ -7,6 +7,7 @@ import json
 import sys
 
 from . import __version__
+from .config import CONFIG_NAME, ConfigError, load_config
 from .diagnostics import Severity, check, summary
 from .html_report import FileResult, render_html
 from .parser import parse_file
@@ -17,7 +18,8 @@ def main(argv: list[str] | None = None) -> int:
     """Analyse les fichiers et renvoie le code de sortie.
 
     0 : aucun problème bloquant ; 1 : au moins une erreur (ou un avertissement
-    avec ``--strict``) ; 2 : fichier illisible.
+    avec ``--strict``) ; 2 : fichier illisible ou
+    configuration invalide.
     """
     parser = argparse.ArgumentParser(
         prog="story-lint",
@@ -38,7 +40,22 @@ def main(argv: list[str] | None = None) -> int:
         default="text",
         help="format de sortie : texte lisible (défaut), JSON pour les outils ou page HTML",
     )
+    parser.add_argument(
+        "--config",
+        metavar="FICHIER",
+        help=f"fichier de configuration (défaut : {CONFIG_NAME} du dossier courant)",
+    )
     args = parser.parse_args(argv)
+
+    try:
+        config = load_config(args.config, [*RULES, *BACKLOG_RULES])
+    except ConfigError as error:
+        print(error, file=sys.stderr)
+        return 2
+    rules = [rule for name, rule in RULES.items() if config.is_enabled(name)]
+    backlog_rules = [
+        rule for name, rule in BACKLOG_RULES.items() if config.is_enabled(name)
+    ]
 
     failing = {Severity.ERROR}
     if args.strict:
@@ -54,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 2
-        diagnostics = check(stories, RULES, BACKLOG_RULES)
+        diagnostics = check(stories, rules, backlog_rules)
         if any(d.severity in failing for d in diagnostics):
             status = 1
         if args.format != "text":
