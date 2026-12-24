@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import sys
-from collections.abc import Collection
-from dataclasses import dataclass
+from collections.abc import Collection, Iterable, Mapping
+from dataclasses import dataclass, field, replace
 from pathlib import Path
+
+from .diagnostics import Diagnostic, Severity
 
 if sys.version_info >= (3, 11):
     import tomllib
@@ -13,6 +15,8 @@ else:
     import tomli as tomllib
 
 CONFIG_NAME = ".story-lint.toml"
+
+_SEVERITIES = {severity.name.lower(): severity for severity in Severity}
 
 
 class ConfigError(Exception):
@@ -24,9 +28,17 @@ class Config:
     """Réglages du projet. Sans fichier, toutes les règles sont actives."""
 
     disabled: frozenset[str] = frozenset()
+    severities: Mapping[str, Severity] = field(default_factory=dict)
 
     def is_enabled(self, rule: str) -> bool:
         return rule not in self.disabled
+
+    def apply_severities(self, diagnostics: Iterable[Diagnostic]) -> list[Diagnostic]:
+        """Remplace la gravité des problèmes dont la règle a un niveau imposé."""
+        return [
+            replace(d, severity=self.severities.get(d.rule, d.severity))
+            for d in diagnostics
+        ]
 
 
 def load_config(path: str | None, known_rules: Collection[str]) -> Config:
@@ -53,12 +65,21 @@ def load_config(path: str | None, known_rules: Collection[str]) -> Config:
     rules = data.get("rules", {})
     if not isinstance(rules, dict):
         raise ConfigError(f"{source}: « rules » doit être une section [rules]")
-    for name, enabled in rules.items():
+    disabled: set[str] = set()
+    severities: dict[str, Severity] = {}
+    for name, value in rules.items():
         if name not in known_rules:
             raise ConfigError(
                 f"{source}: règle inconnue « {name} » "
                 f"(règles disponibles : {', '.join(known_rules)})"
             )
-        if not isinstance(enabled, bool):
-            raise ConfigError(f"{source}: la règle « {name} » attend true ou false")
-    return Config(frozenset(name for name, enabled in rules.items() if not enabled))
+        if value is False:
+            disabled.add(name)
+        elif isinstance(value, str) and value in _SEVERITIES:
+            severities[name] = _SEVERITIES[value]
+        elif value is not True:
+            levels = ", ".join(f'"{level}"' for level in _SEVERITIES)
+            raise ConfigError(
+                f"{source}: la règle « {name} » attend true, false ou un niveau ({levels})"
+            )
+    return Config(frozenset(disabled), severities)

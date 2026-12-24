@@ -1,7 +1,10 @@
+import json
+
 import pytest
 
 from story_lint.cli import main
 from story_lint.config import CONFIG_NAME, Config, ConfigError, load_config
+from story_lint.diagnostics import Diagnostic, Severity
 
 KNOWN = ("title", "size")
 STORY = (
@@ -44,7 +47,10 @@ def test_empty_file_changes_nothing(project):
         ("[rule]\nsize = false\n", "clé inconnue « rule »"),
         ("rules = 1\n", "doit être une section"),
         ("[rules]\nsise = false\n", "règle inconnue « sise »"),
-        ('[rules]\nsize = "non"\n', "attend true ou false"),
+        ('[rules]\nsize = "non"\n', "attend true, false ou un niveau"),
+        ('[rules]\nsize = "Error"\n', "attend true, false ou un niveau"),
+        ("[rules]\nsize = 1\n", "attend true, false ou un niveau"),
+        ("[rules]\nsize = []\n", "attend true, false ou un niveau"),
     ],
 )
 def test_invalid_config_is_refused(project, content, message):
@@ -79,3 +85,49 @@ def test_cli_config_error_exits_with_two(project, capsys, content):
     captured = capsys.readouterr()
     assert captured.out == ""
     assert "autre.toml" in captured.err
+
+
+@pytest.mark.parametrize(
+    ("level", "severity"),
+    [
+        ("error", Severity.ERROR),
+        ("warning", Severity.WARNING),
+        ("info", Severity.INFO),
+    ],
+)
+def test_severity_is_replaced_only_for_configured_rule(project, level, severity):
+    _config(project, f'[rules]\nsize = "{level}"\ntitle = true\n')
+    config = load_config(None, KNOWN)
+    assert config.is_enabled("size")
+    size = Diagnostic("size", Severity.WARNING, "trop longue", 1)
+    title = Diagnostic("title", Severity.WARNING, "trop court", 1)
+    assert config.apply_severities([size, title]) == [
+        Diagnostic("size", severity, "trop longue", 1),
+        title,
+    ]
+
+
+def test_cli_lowered_severity_no_longer_fails(project, capsys):
+    _config(
+        project, '[rules]\nacceptance-criteria = "warning"\nduplicate-id = "info"\n'
+    )
+    assert main(["backlog.md"]) == 0
+    out = capsys.readouterr().out
+    assert "avertissement [acceptance-criteria]" in out
+    assert "info [duplicate-id]" in out
+    assert main(["--strict", "backlog.md"]) == 1
+
+
+def test_cli_raised_severity_fails_and_reaches_json(project, capsys):
+    (project / "backlog.md").write_text(
+        STORY + "\n### Critères d'acceptation\n- La recherche marche.\n",
+        encoding="utf-8",
+    )
+    assert main(["backlog.md"]) == 0
+    capsys.readouterr()
+
+    _config(project, '[rules]\ngherkin = "error"\n')
+    assert main(["--format", "json", "backlog.md"]) == 1
+    report = json.loads(capsys.readouterr().out)["files"][0]
+    assert report["summary"] == {"error": 1, "warning": 0, "info": 0}
+    assert report["diagnostics"][0]["severity"] == "error"

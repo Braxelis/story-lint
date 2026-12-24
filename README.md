@@ -108,13 +108,28 @@ gherkin = false      # l'équipe n'écrit pas ses critères en Gherkin
 vague-words = false
 ```
 
+### Changer la gravité d'une règle
+
+À la place de `true` ou `false`, une règle accepte un niveau : `"error"`, `"warning"` ou `"info"`. Il s'applique à tous les problèmes signalés par cette règle, dans toutes les sorties, et compte pour le code de sortie :
+
+```toml
+[rules]
+gherkin = "error"               # un critère mal formé bloque la CI
+acceptance-criteria = "warning" # signalé, mais non bloquant
+size = "info"
+```
+
+Avec `true`, ou sans réglage, chaque règle garde la gravité indiquée dans le tableau ci-dessus.
+
+### Choisir le fichier de configuration
+
 `--config` permet d'utiliser un autre fichier :
 
 ```bash
 story-lint --config config/story-lint.toml docs/backlog.md
 ```
 
-Un nom de règle inconnu est refusé avec le code de sortie `2`, pour qu'une faute de frappe ne passe pas inaperçue.
+Un nom de règle ou un niveau inconnu est refusé avec le code de sortie `2`, pour qu'une faute de frappe ne passe pas inaperçue.
 
 ## Avancement
 

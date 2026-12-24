@@ -71,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 2
-        diagnostics = check(stories, rules, backlog_rules)
+        diagnostics = config.apply_severities(check(stories, rules, backlog_rules))
         if any(d.severity in failing for d in diagnostics):
             status = 1
         if args.format != "text":
