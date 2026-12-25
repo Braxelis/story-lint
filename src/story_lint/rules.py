@@ -8,15 +8,65 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from dataclasses import dataclass
 
 from .diagnostics import BacklogRule, Diagnostic, Rule, Severity
 from .parser import Story
 
 _APOSTROPHE = "['’]"
-_ROLE = re.compile(rf"\ben tant qu(?:e\b|{_APOSTROPHE})", re.IGNORECASE)
-_NEED = re.compile(r"\bje (?:veux|voudrais|souhaite)\b", re.IGNORECASE)
-_BENEFIT = re.compile(
-    rf"\b(?:afin (?:de\b|d{_APOSTROPHE}|que\b)|pour\b)", re.IGNORECASE
+
+
+@dataclass(frozen=True)
+class _Language:
+    """Tournures attendues dans une langue, et leur libellé dans les messages."""
+
+    role: re.Pattern[str]
+    need: re.Pattern[str]
+    benefit: re.Pattern[str]
+    template: str
+    need_label: str
+    benefit_label: str
+    criteria_label: str
+    gherkin: tuple[tuple[str, re.Pattern[str]], ...]
+    gherkin_template: str
+
+
+_FRENCH = _Language(
+    role=re.compile(rf"\ben tant qu(?:e\b|{_APOSTROPHE})", re.IGNORECASE),
+    need=re.compile(r"\bje (?:veux|voudrais|souhaite)\b", re.IGNORECASE),
+    benefit=re.compile(
+        rf"\b(?:afin (?:de\b|d{_APOSTROPHE}|que\b)|pour\b)", re.IGNORECASE
+    ),
+    template="« En tant que…, je veux…, afin de… »",
+    need_label="« je veux… »",
+    benefit_label="« afin de… »",
+    criteria_label="« Critères d'acceptation »",
+    gherkin=(
+        ("« Étant donné »", re.compile(r"\b[ée]tant donn[ée]e?s?\b", re.IGNORECASE)),
+        (
+            "« Quand »",
+            re.compile(rf"\b(?:quand\b|lorsqu(?:e\b|{_APOSTROPHE}))", re.IGNORECASE),
+        ),
+        ("« Alors »", re.compile(r"\balors\b", re.IGNORECASE)),
+    ),
+    gherkin_template="« Étant donné…, quand…, alors… »",
+)
+_ENGLISH = _Language(
+    role=re.compile(r"\bas (?:an?|the)\b", re.IGNORECASE),
+    need=re.compile(
+        rf"\bI(?: want| need| would like|{_APOSTROPHE}d like)\b", re.IGNORECASE
+    ),
+    benefit=re.compile(r"\b(?:so that|in order to|so (?:I|we) can)\b", re.IGNORECASE),
+    template="« As a…, I want…, so that… »",
+    need_label="« I want… »",
+    benefit_label="« so that… »",
+    criteria_label="« Acceptance criteria »",
+    gherkin=(
+        ("« Given »", re.compile(r"\bgiven\b", re.IGNORECASE)),
+        ("« When »", re.compile(r"\bwhen\b", re.IGNORECASE)),
+        ("« Then »", re.compile(r"\bthen\b", re.IGNORECASE)),
+    ),
+    gherkin_template="« Given…, when…, then… »",
 )
 
 
@@ -38,46 +88,62 @@ def _statement(story: Story) -> tuple[str, int]:
     return " ".join(lines), start
 
 
+def _language(story: Story) -> _Language:
+    """Langue de la story, déduite de sa description (français par défaut)."""
+    statement, _ = _statement(story)
+    if _FRENCH.role.search(statement) or _FRENCH.need.search(statement):
+        return _FRENCH
+    if _ENGLISH.role.search(statement) or _ENGLISH.need.search(statement):
+        return _ENGLISH
+    return _FRENCH
+
+
 def format_rule(story: Story) -> Iterator[Diagnostic]:
-    """La story suit « En tant que…, je veux…, afin de… »."""
+    """La story suit « En tant que…, je veux…, afin de… », ou sa forme anglaise."""
     statement, line = _statement(story)
     if not statement:
         yield Diagnostic(
             "format", Severity.ERROR, "la story n'a pas de description", line
         )
         return
-    role = _ROLE.search(statement)
+    language = _language(story)
+    role = language.role.search(statement)
     if not role:
         yield Diagnostic(
             "format",
             Severity.ERROR,
-            "la story ne suit pas « En tant que…, je veux…, afin de… »",
+            f"la story ne suit pas {language.template}",
             line,
         )
         return
-    need = _NEED.search(statement, role.end())
+    need = language.need.search(statement, role.end())
     if not need:
         yield Diagnostic(
-            "format", Severity.ERROR, "le besoin (« je veux… ») est absent", line
+            "format",
+            Severity.ERROR,
+            f"le besoin ({language.need_label}) est absent",
+            line,
         )
         return
-    if not _BENEFIT.search(statement, need.end()):
+    if not language.benefit.search(statement, need.end()):
         yield Diagnostic(
             "format",
             Severity.WARNING,
-            "le bénéfice (« afin de… ») est absent",
+            f"le bénéfice ({language.benefit_label}) est absent",
             line,
         )
 
 
 _CRITERIA_HEADING = re.compile(
-    rf"^#{{3,6}}\s+crit[eè]res?\s+d(?:e\s+|{_APOSTROPHE})acceptation\b",
+    rf"^#{{3,6}}\s+(?:crit[eè]res?\s+d(?:e\s+|{_APOSTROPHE})acceptation"
+    r"|acceptance\s+criteri(?:a|on))\b",
     re.IGNORECASE,
 )
 
 
 def acceptance_criteria_rule(story: Story) -> Iterator[Diagnostic]:
     """La story a une section « Critères d'acceptation » non vide."""
+    label = _language(story).criteria_label
     for offset, raw in enumerate(story.body, start=1):
         if not _CRITERIA_HEADING.match(raw.strip()):
             continue
@@ -91,22 +157,19 @@ def acceptance_criteria_rule(story: Story) -> Iterator[Diagnostic]:
         yield Diagnostic(
             "acceptance-criteria",
             Severity.WARNING,
-            "la section « Critères d'acceptation » est vide",
+            f"la section {label} est vide",
             heading_line,
         )
         return
     yield Diagnostic(
         "acceptance-criteria",
         Severity.ERROR,
-        "aucune section « Critères d'acceptation »",
+        f"aucune section {label}",
         story.line,
     )
 
 
 _LIST_ITEM = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
-_GIVEN = re.compile(r"\b[ée]tant donn[ée]e?s?\b", re.IGNORECASE)
-_WHEN = re.compile(rf"\b(?:quand\b|lorsqu(?:e\b|{_APOSTROPHE}))", re.IGNORECASE)
-_THEN = re.compile(r"\balors\b", re.IGNORECASE)
 
 
 def _criteria(story: Story) -> list[tuple[str, int]]:
@@ -139,21 +202,36 @@ def _criteria(story: Story) -> list[tuple[str, int]]:
     return [(" ".join(parts), line) for parts, line in criteria]
 
 
+def _gherkin_steps(criterion: str, language: _Language) -> int:
+    """Nombre d'étapes Gherkin trouvées dans l'ordre (3 : critère complet)."""
+    position = 0
+    for count, (_, pattern) in enumerate(language.gherkin):
+        match = pattern.search(criterion, position)
+        if not match:
+            return count
+        position = match.end()
+    return len(language.gherkin)
+
+
 def gherkin_rule(story: Story) -> Iterator[Diagnostic]:
-    """Chaque critère suit « Étant donné…, quand…, alors… », dans cet ordre."""
+    """Chaque critère suit « Étant donné…, quand…, alors… », dans cet ordre.
+
+    Un critère peut être en anglais (« Given…, when…, then… ») quelle que soit
+    la langue de la story, mais sans mélanger les deux dans un même critère.
+    """
+    main = _language(story)
+    other = _ENGLISH if main is _FRENCH else _FRENCH
     for criterion, line in _criteria(story):
-        given = _GIVEN.search(criterion)
-        when = _WHEN.search(criterion, given.end()) if given else None
-        then = _THEN.search(criterion, when.end()) if when else None
-        if then:
+        # À égalité, max() garde la première langue : celle de la story.
+        language = max((main, other), key=lambda lang: _gherkin_steps(criterion, lang))
+        steps = _gherkin_steps(criterion, language)
+        if steps == len(language.gherkin):
             continue
-        missing = (
-            "« Étant donné »" if not given else "« Quand »" if not when else "« Alors »"
-        )
+        missing, _ = language.gherkin[steps]
         yield Diagnostic(
             "gherkin",
             Severity.WARNING,
-            "le critère ne suit pas « Étant donné…, quand…, alors… » "
+            f"le critère ne suit pas {language.gherkin_template} "
             f"({missing} absent ou mal placé)",
             line,
         )

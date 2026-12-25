@@ -20,6 +20,8 @@ story-lint examples/backlog.md
 
 Format attendu : chaque User Story commence par un titre de niveau 2 (`## US-001 Titre`).
 
+Les stories peuvent être écrites en français ou en anglais (voir [Stories en anglais](#stories-en-anglais)).
+
 Chaque problème est affiché sur une ligne, avec le fichier, la ligne, la gravité et la règle concernée :
 
 ```text
@@ -97,6 +99,24 @@ story-lint --format html examples/backlog.md > rapport.html
 | `duplicate-id` | erreur | Chaque identifiant (`US-123`) n'apparaît qu'une fois dans le fichier, sans tenir compte de la casse ni des crochets. Chaque reprise est signalée avec la ligne de la première occurrence. |
 
 D'autres règles arrivent au fil de la feuille de route.
+
+### Stories en anglais
+
+La langue est reconnue story par story, sans réglage : un même fichier peut mélanger des stories en français et en anglais.
+
+```markdown
+## US-010 Export the backlog
+As a Product Owner, I want to export the backlog so that I can share it.
+
+### Acceptance criteria
+- Given a filtered backlog, when I click "Export", then I download a CSV file.
+```
+
+- `format` accepte « As a / an / the… », « I want / I need / I would like… » et « so that / in order to / so I can… ».
+- `acceptance-criteria` reconnaît la section `### Acceptance criteria`.
+- `gherkin` accepte « Given…, when…, then… », y compris dans une story en français.
+
+Les messages restent en français, mais citent la tournure anglaise attendue. `vague-words` ne connaît pour l'instant que des termes français.
 
 ### Activer ou désactiver des règles
 
