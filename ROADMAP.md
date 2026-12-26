@@ -18,7 +18,7 @@ Chaque étape doit pouvoir être livrée seule, avec son code, ses tests et la d
 - [x] Fichier de configuration `.story-lint.toml` (activer ou désactiver des règles)
 - [x] Niveaux de sévérité configurables
 - [x] Support des stories en anglais (« As a…, I want…, so that… », « Given / When / Then »)
-- [ ] Règle `vague-words` : termes flous en anglais (fast, easy, etc.)
+- [x] Règle `vague-words` : termes flous en anglais (fast, easy, etc.)
 - [ ] Analyse d'un dossier entier
 - [ ] Score de qualité global du backlog
 - [ ] Hook pre-commit

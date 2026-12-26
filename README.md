@@ -95,7 +95,7 @@ story-lint --format html examples/backlog.md > rapport.html
 | `acceptance-criteria` | erreur / avertissement | La story a une section `### Critères d'acceptation`. Une section vide est un avertissement. |
 | `gherkin` | avertissement | Chaque critère d'acceptation suit « Étant donné…, quand…, alors… », dans cet ordre. Un élément de liste, ou un paragraphe sans puce, compte pour un critère. |
 | `size` | avertissement / info | La story n'est pas trop grosse : description de 50 mots au plus, 7 critères d'acceptation au plus (avertissements), 40 lignes non vides au plus (info). Au-delà, elle porte souvent plusieurs besoins et gagne à être découpée. |
-| `vague-words` | avertissement | Aucun terme flou qu'on ne peut pas tester : rapide, facile, simple, intuitif, convivial, ergonomique, efficace, performant, optimal, fluide, moderne, flexible, robuste, user-friendly, « si possible », « etc. ». Les titres et les blocs de code sont ignorés. |
+| `vague-words` | avertissement | Aucun terme flou qu'on ne peut pas tester : rapide, facile, simple, intuitif, convivial, ergonomique, efficace, performant, optimal, fluide, moderne, flexible, robuste, user-friendly, « si possible », « etc. », et leurs [équivalents anglais](#stories-en-anglais). Les titres et les blocs de code sont ignorés. |
 | `duplicate-id` | erreur | Chaque identifiant (`US-123`) n'apparaît qu'une fois dans le fichier, sans tenir compte de la casse ni des crochets. Chaque reprise est signalée avec la ligne de la première occurrence. |
 
 D'autres règles arrivent au fil de la feuille de route.
@@ -116,7 +116,9 @@ As a Product Owner, I want to export the backlog so that I can share it.
 - `acceptance-criteria` reconnaît la section `### Acceptance criteria`.
 - `gherkin` accepte « Given…, when…, then… », y compris dans une story en français.
 
-Les messages restent en français, mais citent la tournure anglaise attendue. `vague-words` ne connaît pour l'instant que des termes français.
+Les messages restent en français, mais citent la tournure anglaise attendue.
+
+`vague-words` cherche aussi les termes flous anglais : fast, quick, easy, simple, intuitive, user-friendly, efficient, optimal, smooth, seamless, modern, flexible, robust, « if possible », « as soon as possible », « and so on », « etc. », ainsi que leurs formes dérivées (faster, easily…). Les deux listes s'appliquent à toutes les stories, ce qui couvre aussi des critères en anglais dans une story en français.
 
 ### Activer ou désactiver des règles
 

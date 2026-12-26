@@ -8,6 +8,7 @@ from story_lint.rules import (
     acceptance_criteria_rule,
     format_rule,
     gherkin_rule,
+    vague_words_rule,
 )
 
 STATEMENT = "As a PO, I want to export the backlog so that I can share it.\n"
@@ -92,6 +93,42 @@ def test_english_criteria_in_a_french_story():
     assert "« Then »" in d.message
     [d] = criterion("L'export fonctionne.", french)
     assert "« Étant donné »" in d.message
+
+
+@pytest.mark.parametrize(
+    ("text", "term"),
+    [
+        ("The export is fast.", "« fast »"),
+        ("Loading is FASTER than before.", "« fast »"),
+        ("I can easily find a story.", "« easy »"),
+        ("The page is user friendly.", "« user-friendly »"),
+        ("An intuitive screen.", "« intuitive »"),
+        ("Sort the results if possible.", "« if possible »"),
+        ("Filter by status, owner, and so on.", "« and so on »"),
+    ],
+)
+def test_vague_words(text, term):
+    [d] = run(vague_words_rule, f"{STATEMENT}\n{text}")
+    assert d.severity is Severity.WARNING
+    assert f"flou(s) {term} :" in d.message
+    assert d.line == 4
+
+
+def test_word_shared_by_both_languages_is_reported_once():
+    [d] = run(vague_words_rule, f"{STATEMENT}\nA simple, really simple, flexible page.")
+    assert "flou(s) « simple », « flexible » :" in d.message
+
+
+def test_precise_or_longer_words_are_not_vague():
+    text = "Breakfast orders load in 2 seconds, with a fast-forward button."
+    assert run(vague_words_rule, f"{STATEMENT}\n{text}") == []
+
+
+def test_english_vague_words_in_a_french_story():
+    french = "En tant que PO, je veux une page intuitive afin de gagner du temps.\n"
+    [first, second] = run(vague_words_rule, f"{french}\nThe export is quick.")
+    assert "« intuitif »" in first.message
+    assert "« quick »" in second.message
 
 
 def test_file_with_both_languages():

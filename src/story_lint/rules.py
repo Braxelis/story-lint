@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
+from functools import lru_cache
 
 from .diagnostics import BacklogRule, Diagnostic, Rule, Severity
 from .parser import Story
@@ -29,6 +30,7 @@ class _Language:
     criteria_label: str
     gherkin: tuple[tuple[str, re.Pattern[str]], ...]
     gherkin_template: str
+    vague_words: tuple[tuple[str, str], ...]
 
 
 _FRENCH = _Language(
@@ -50,6 +52,24 @@ _FRENCH = _Language(
         ("« Alors »", re.compile(r"\balors\b", re.IGNORECASE)),
     ),
     gherkin_template="« Étant donné…, quand…, alors… »",
+    vague_words=(
+        ("rapide", "rapides?|rapidement"),
+        ("facile", "faciles?|facilement"),
+        ("simple", "simples?|simplement"),
+        ("intuitif", "intuitif|intuitive|intuitifs|intuitives|intuitivement"),
+        ("convivial", "convivial|conviviale|conviviaux|conviviales"),
+        ("ergonomique", "ergonomiques?"),
+        ("efficace", "efficaces?|efficacement"),
+        ("performant", "performante?s?"),
+        ("optimal", "optimal|optimale|optimaux|optimales"),
+        ("fluide", "fluides?"),
+        ("moderne", "modernes?"),
+        ("flexible", "flexibles?"),
+        ("robuste", "robustes?"),
+        ("user-friendly", "user-friendly"),
+        ("si possible", "si possible"),
+        ("etc.", r"etc\.?"),
+    ),
 )
 _ENGLISH = _Language(
     role=re.compile(r"\bas (?:an?|the)\b", re.IGNORECASE),
@@ -67,6 +87,25 @@ _ENGLISH = _Language(
         ("« Then »", re.compile(r"\bthen\b", re.IGNORECASE)),
     ),
     gherkin_template="« Given…, when…, then… »",
+    vague_words=(
+        ("fast", "fast|faster|fastest"),
+        ("quick", "quick|quicker|quickest|quickly"),
+        ("easy", "easy|easier|easiest|easily"),
+        ("simple", "simple|simpler|simplest|simply"),
+        ("intuitive", "intuitive|intuitively"),
+        ("user-friendly", "user[- ]friendly"),
+        ("efficient", "efficient|efficiently"),
+        ("optimal", "optimal|optimally"),
+        ("smooth", "smooth|smoother|smoothly"),
+        ("seamless", "seamless|seamlessly"),
+        ("modern", "modern"),
+        ("flexible", "flexible"),
+        ("robust", "robust"),
+        ("if possible", "if possible"),
+        ("as soon as possible", "as soon as possible"),
+        ("and so on", "and so on"),
+        ("etc.", r"etc\.?"),
+    ),
 )
 
 
@@ -96,6 +135,12 @@ def _language(story: Story) -> _Language:
     if _ENGLISH.role.search(statement) or _ENGLISH.need.search(statement):
         return _ENGLISH
     return _FRENCH
+
+
+def _languages(story: Story) -> tuple[_Language, _Language]:
+    """Langue de la story, suivie de l'autre."""
+    main = _language(story)
+    return main, _ENGLISH if main is _FRENCH else _FRENCH
 
 
 def format_rule(story: Story) -> Iterator[Diagnostic]:
@@ -219,8 +264,7 @@ def gherkin_rule(story: Story) -> Iterator[Diagnostic]:
     Un critère peut être en anglais (« Given…, when…, then… ») quelle que soit
     la langue de la story, mais sans mélanger les deux dans un même critère.
     """
-    main = _language(story)
-    other = _ENGLISH if main is _FRENCH else _FRENCH
+    main, other = _languages(story)
     for criterion, line in _criteria(story):
         # À égalité, max() garde la première langue : celle de la story.
         language = max((main, other), key=lambda lang: _gherkin_steps(criterion, lang))
@@ -321,37 +365,30 @@ def size_rule(story: Story) -> Iterator[Diagnostic]:
         )
 
 
-_VAGUE_WORDS = {
-    "rapide": r"rapides?|rapidement",
-    "facile": r"faciles?|facilement",
-    "simple": r"simples?|simplement",
-    "intuitif": r"intuitif|intuitive|intuitifs|intuitives|intuitivement",
-    "convivial": r"convivial|conviviale|conviviaux|conviviales",
-    "ergonomique": r"ergonomiques?",
-    "efficace": r"efficaces?|efficacement",
-    "performant": r"performante?s?",
-    "optimal": r"optimal|optimale|optimaux|optimales",
-    "fluide": r"fluides?",
-    "moderne": r"modernes?",
-    "flexible": r"flexibles?",
-    "robuste": r"robustes?",
-    "user-friendly": r"user-friendly",
-    "si possible": r"si possible",
-    "etc.": r"etc\.?",
-}
-_VAGUE = re.compile(
-    r"(?<![\w-])(?:"
-    + "|".join(
-        f"(?P<w{i}>{pattern})" for i, pattern in enumerate(_VAGUE_WORDS.values())
+@lru_cache
+def _vague_terms(
+    main: _Language, other: _Language
+) -> tuple[re.Pattern[str], list[str]]:
+    """Motif qui repère les termes flous des deux langues, et le nom de chacun.
+
+    Le groupe ``w<i>`` correspond au i-ème nom. Un mot commun aux deux langues
+    (« intuitive ») est nommé dans la langue de la story, cherchée en premier.
+    """
+    terms = main.vague_words + other.vague_words
+    groups = "|".join(f"(?P<w{i}>{pattern})" for i, (_, pattern) in enumerate(terms))
+    return (
+        re.compile(rf"(?<![\w-])(?:{groups})(?![\w-])", re.IGNORECASE),
+        [name for name, _ in terms],
     )
-    + r")(?![\w-])",
-    re.IGNORECASE,
-)
-_VAGUE_NAMES = list(_VAGUE_WORDS)
 
 
 def vague_words_rule(story: Story) -> Iterator[Diagnostic]:
-    """Signale les termes flous (rapide, facile…) qu'on ne peut pas tester."""
+    """Signale les termes flous (rapide, facile, fast…) qu'on ne peut pas tester.
+
+    Les deux langues sont toujours cherchées : une story en français peut avoir
+    des critères en anglais, et inversement.
+    """
+    pattern, names = _vague_terms(*_languages(story))
     in_code = False
     for offset, raw in enumerate(story.body, start=1):
         text = raw.strip()
@@ -361,8 +398,8 @@ def vague_words_rule(story: Story) -> Iterator[Diagnostic]:
         if in_code or text.startswith("#"):
             continue
         found: list[str] = []
-        for match in _VAGUE.finditer(text):
-            name = _VAGUE_NAMES[int(match.lastgroup[1:])]
+        for match in pattern.finditer(text):
+            name = names[int(match.lastgroup[1:])]
             if name not in found:
                 found.append(name)
         if not found:
